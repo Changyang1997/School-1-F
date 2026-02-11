@@ -1,0 +1,271 @@
+Implementation Plan: Convert to Vanilla HTML/CSS/JS
+แปลงระบบจัดการโรงเรียน NamTheun2 จาก React TypeScript เป็น HTML, CSS และ JavaScript ล้วน โดยยังคงทุกฟีเจอร์และ UI เหมือนเดิม
+
+IMPORTANT
+
+โปรเจกต์นี้ค่อนข้างใหญ่ (2,500+ บรรทัดโค้ด React) จะใช้เวลาในการแปลงพอสมควร
+
+Proposed Changes
+Project Structure (NEW)
+namtheun2-school---management-system/
+├── index.html              # Main HTML file (SPA entry)
+├── css/
+│   └── styles.css          # All styles (Tailwind utilities + custom)
+├── js/
+│   ├── app.js              # Main application entry
+│   ├── api.js              # Google Sheets API service
+│   ├── state.js            # Application state management
+│   ├── router.js           # SPA navigation
+│   ├── translations.js     # i18n (Lao/English)
+│   ├── utils.js            # Utility functions
+│   ├── constants.js        # Types and constants
+│   ├── components/
+│   │   ├── layout.js       # Sidebar and layout
+│   │   ├── modal.js        # Modal system
+│   │   └── export.js       # Export actions (CSV/PDF buttons)
+│   ├── pages/
+│   │   ├── dashboard.js    # Dashboard page
+│   │   ├── teachers.js     # Teachers management
+│   │   ├── students.js     # Students management
+│   │   ├── attendance.js   # Attendance records
+│   │   ├── grades.js       # Grading system
+│   │   ├── schedules.js    # Schedule management
+│   │   ├── levels.js       # Grade levels
+│   │   └── login.js        # Admin login
+│   └── services/
+│       ├── geminiService.js # AI report generation
+│       └── exportService.js # CSV/PDF export
+└── Code.gs                  # (Keep existing Google Apps Script)
+Core Infrastructure
+[NEW] 
+index.html
+Single HTML file as SPA entry point
+Include Tailwind CSS CDN with custom config
+Include Google Fonts (Noto Sans Lao)
+Include Lucide icons via CDN
+Include jsPDF scripts for export
+<div id="app"> as root container
+[NEW] 
+css/styles.css
+Custom styles for components
+Scrollbar styling
+Animation keyframes
+Dark mode utilities
+[NEW] 
+js/app.js
+Main application class
+Initialize state, router, and components
+Load data from Google Sheets on startup
+Year switching logic
+[NEW] 
+js/api.js
+fetchData()
+ - Load all data from Google Sheets
+saveData(key, value)
+ - Save data to Google Sheets
+uploadFile(fileData, fileName)
+ - Upload files
+Same API endpoint as React version
+[NEW] 
+js/state.js
+Central state management (similar to React useState)
+State object: teachers, students, attendance, scores, schedule, etc.
+Subscribe/notify pattern for reactivity
+Year-specific data caching
+[NEW] 
+js/router.js
+SPA navigation without page reload
+Route definitions for all 7 pages
+Active page tracking
+Navigation callbacks
+[NEW] 
+js/translations.js
+Complete translation object from existing 
+utils/translations.ts
+t(key)
+ function for translations
+toggleLanguage()
+ function
+localStorage for language preference
+Components
+[NEW] 
+js/components/layout.js
+Sidebar with navigation menu
+Year selector dropdown + management modal
+Theme switcher (Light/Dark/System)
+Language switcher (Lo/En)
+Login/Logout buttons
+Mobile responsive menu
+Admin mode badge
+[NEW] 
+js/components/modal.js
+Reusable modal component
+showModal(content, options) function
+Backdrop overlay
+Close on escape key / outside click
+[NEW] 
+js/components/export.js
+Export dropdown with CSV/PDF options
+Consistent styling across pages
+Pages (8 pages total)
+[NEW] 
+js/pages/dashboard.js
+Stats cards (Students, Teachers, Levels, Absent Today)
+Announcements section with CRUD
+AI Report generator (Gemini integration)
+Recent absence table
+New teachers list
+[NEW] 
+js/pages/teachers.js
+Teacher cards grid
+Search functionality
+Add/Edit/Delete teachers (Admin only)
+Export CSV/PDF
+[NEW] 
+js/pages/students.js
+Students table
+Search and grade filter
+Add/Edit/Delete students (Admin only)
+Link to rules document
+Export CSV/PDF
+[NEW] 
+js/pages/attendance.js
+Attendance cards grid
+Report absence modal
+Grade filter in modal
+Edit/Delete records (Admin only)
+Export CSV/PDF
+[NEW] 
+js/pages/grades.js
+Score table with editable inputs
+Grade and month selectors
+Total, Average, Rank calculations
+Subject/Month settings modal
+Auto-save with debounce
+Export CSV/PDF
+[NEW] 
+js/pages/schedules.js
+Schedule grid table
+View by Class / View by Teacher toggle
+Day tabs (Mon-Fri)
+Add/Edit schedule items
+Period settings modal
+Export CSV/PDF
+[NEW] 
+js/pages/levels.js
+Grade levels list
+Add/Edit/Delete levels (Admin only)
+Auto-update related students and schedules
+[NEW] 
+js/pages/login.js
+Login form
+Username/Password validation
+Multiple valid credentials
+Return to view mode option
+Services
+[NEW] 
+js/services/geminiService.js
+generateSchoolReport()
+ function
+Prepare data summaries
+Call Gemini API
+Return analysis in Lao language
+[NEW] 
+js/services/exportService.js
+exportToCSV()
+ - Generate and download CSV
+exportToPDF()
+ - Generate and download PDF with Lao fonts
+UTF-8 BOM for Excel compatibility
+Files to Keep
+[KEEP] 
+Code.gs
+Google Apps Script backend - no changes needed
+Files to Delete (after conversion complete)
+All 
+.tsx
+ files
+All 
+.ts
+ files
+package.json
+, 
+tsconfig.json
+, 
+vite.config.ts
+node_modules/ (if exists)
+.env.local
+Key Technical Decisions
+1. State Management
+// Using a simple publish-subscribe pattern
+const state = {
+  data: { teachers: [], students: [], ... },
+  listeners: [],
+  set(key, value) { this.data[key] = value; this.notify(); },
+  subscribe(fn) { this.listeners.push(fn); },
+  notify() { this.listeners.forEach(fn => fn(this.data)); }
+};
+2. Component Rendering
+// DOM-based rendering with innerHTML
+function renderTeachers(container, teachers, isAdmin) {
+  container.innerHTML = teachers.map(t => `
+    <div class="teacher-card">...</div>
+  `).join('');
+  // Attach event listeners
+}
+3. SPA Navigation
+// Hash-based routing
+window.addEventListener('hashchange', () => {
+  const page = location.hash.slice(1) || 'dashboard';
+  router.navigate(page);
+});
+4. Theme Management
+// CSS class on <html> element
+function setTheme(mode) {
+  document.documentElement.classList.toggle('dark', mode === 'dark');
+  localStorage.setItem('theme', mode);
+}
+Verification Plan
+Manual Testing
+Navigation Test
+
+เปิด 
+index.html
+ ในเบราว์เซอร์
+คลิกเมนูทุกหน้า (Dashboard, Teachers, Students, Attendance, Grades, Schedules, Levels)
+ตรวจสอบว่าเนื้อหาเปลี่ยนโดยไม่รีโหลดหน้า
+CRUD Test (Admin Mode)
+
+Login ด้วย admin/123
+ทดสอบเพิ่ม/แก้ไข/ลบข้อมูลในแต่ละหน้า
+ตรวจสอบว่าข้อมูลบันทึกลง Google Sheets
+Theme/Language Test
+
+สลับ Light/Dark/System mode
+สลับภาษา Lo/En
+รีเฟรชหน้าและตรวจสอบว่าการตั้งค่าถูกจำไว้
+Export Test
+
+ทดสอบ Export CSV ในหน้า Teachers
+ทดสอบ Export PDF ในหน้า Students
+เปิดไฟล์และตรวจสอบว่าแสดงภาษาลาวถูกต้อง
+Responsive Test
+
+ทดสอบบน Desktop (1920x1080)
+ทดสอบบน Tablet (768px width)
+ทดสอบบน Mobile (375px width)
+ตรวจสอบ hamburger menu บน mobile
+Browser Testing
+ใช้ browser subagent เพื่อทดสอบการทำงานของ SPA
+ทดสอบ navigation, forms, และ modals
+Estimated Effort
+Phase	Files	Est. Time
+Core Infrastructure	7 files	~2 hours
+Components	3 files	~1 hour
+Pages	8 files	~4 hours
+Services	2 files	~30 min
+Testing	-	~1 hour
+Total	20+ files	~8-9 hours
+NOTE
+
+หลังจากการแปลงเสร็จสิ้น สามารถลบไฟล์ React/TypeScript ต้นฉบับได้ แต่ควรเก็บ backup ไว้ก่อน

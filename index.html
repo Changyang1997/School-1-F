@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="lo">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NamTheun2 School - ລະບົບຈັດການໂຮງຮຽນ</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563eb',
+                        secondary: '#475569',
+                        background: '#f8fafc',
+                        surface: '#ffffff',
+                        'dark-background': '#0f172a',
+                        'dark-surface': '#1e293b',
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans Lao"', 'sans-serif'],
+                        looped: ['"Noto Sans Lao Looped"', 'serif'],
+                    }
+                },
+            },
+        }
+    </script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@100..900&family=Noto+Sans+Lao+Looped:wght@100..900&display=swap"
+        rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+    <!-- jsPDF for export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body
+    class="bg-background text-slate-900 dark:bg-dark-background dark:text-slate-100 transition-colors duration-200 font-sans">
+    <!-- Loading Screen -->
+    <div id="loading-screen"
+        class="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-dark-background">
+        <div class="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4"></div>
+        <div class="text-slate-600 dark:text-slate-400 font-bold animate-pulse">ກຳລັງເຊື່ອມຕໍ່ຖານຂໍ້ມູນ Google Sheets...
+        </div>
+    </div>
+
+
+    <!-- Main App Container -->
+    <div id="app" class="hidden flex min-h-screen">
+        <!-- Sidebar -->
+        <aside id="sidebar"
+            class="fixed lg:static inset-y-0 left-0 z-50 w-64 bg-surface dark:bg-dark-surface border-r border-slate-200 dark:border-slate-700 shadow-lg transform transition-transform duration-200 ease-in-out flex flex-col -translate-x-full lg:translate-x-0">
+            <!-- Sidebar Header -->
+            <div class="flex items-center justify-between px-6 py-5 border-b border-slate-200 dark:border-slate-700">
+                <div class="flex items-center gap-3">
+                    <img src="https://lh3.googleusercontent.com/d/1GlI1tIaUEH0MOlQDOwY038jXrdR-IwrZ" alt="School Logo"
+                        class="w-10 h-10 object-contain rounded-lg bg-white p-0.5 shadow-sm">
+                    <div class="flex flex-col">
+                        <span id="sidebar-school-name"
+                            class="text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent leading-none"></span>
+                        <span id="sidebar-school-sub"
+                            class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 font-medium"></span>
+                    </div>
+                </div>
+                <button id="close-sidebar-btn"
+                    class="lg:hidden p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Sidebar Content -->
+            <div class="p-4 space-y-4 flex-1 overflow-y-auto">
+                <!-- Admin/View Mode Badge -->
+                <div id="mode-badge"></div>
+
+                <!-- Year Selector -->
+                <div class="flex items-center space-x-2">
+                    <div class="relative flex-1">
+                        <select id="year-selector"
+                            class="w-full appearance-none bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 py-2.5 pl-4 pr-8 rounded-xl font-medium focus:ring-2 focus:ring-blue-500 outline-none cursor-pointer"></select>
+                        <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m6 9 6 6 6-6" />
+                            </svg>
+                        </div>
+                    </div>
+                    <button id="year-settings-btn"
+                        class="hidden p-2.5 bg-slate-100 dark:bg-slate-800 rounded-xl text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200 dark:border-slate-700 transition-colors">
+                        <i data-lucide="settings" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Navigation -->
+                <nav id="nav-menu" class="space-y-2"></nav>
+            </div>
+
+            <!-- Sidebar Footer -->
+            <div class="p-4 border-t border-slate-200 dark:border-slate-700 space-y-2">
+                <!-- Login/Logout Button -->
+                <div id="auth-btn-container"></div>
+
+                <!-- Language & Theme Buttons -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="lang-toggle-btn"
+                        class="flex items-center justify-center px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                        <i data-lucide="languages" class="w-4 h-4 mr-2"></i>
+                        <span id="lang-label">LA</span>
+                    </button>
+                    <button id="theme-toggle-btn"
+                        class="flex items-center justify-center px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                        <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Mobile Overlay -->
+        <div id="mobile-overlay" class="fixed inset-0 bg-black/50 z-40 lg:hidden hidden"></div>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col min-h-screen overflow-hidden">
+            <!-- Mobile Header -->
+            <header
+                class="lg:hidden flex items-center justify-between h-16 px-4 bg-surface dark:bg-dark-surface border-b border-slate-200 dark:border-slate-700">
+                <button id="open-sidebar-btn" class="p-2 -ml-2 text-slate-600 dark:text-slate-300">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+                <div class="flex items-center gap-2">
+                    <img src="https://lh3.googleusercontent.com/d/1GlI1tIaUEH0MOlQDOwY038jXrdR-IwrZ" alt="Logo"
+                        class="w-8 h-8 object-contain rounded-md bg-white p-0.5">
+                    <div class="flex flex-col">
+                        <span id="mobile-school-name" class="text-base font-bold leading-tight"></span>
+                        <span id="mobile-school-sub"
+                            class="text-[9px] text-slate-500 dark:text-slate-400 leading-none"></span>
+                    </div>
+                </div>
+                <div class="w-8"></div>
+            </header>
+
+            <!-- Page Content -->
+            <div id="page-content" class="flex-1 overflow-auto p-4 lg:p-8"></div>
+        </main>
+    </div>
+
+    <!-- Modal Container -->
+    <div id="modal-container" class="fixed inset-0 bg-black/50 z-[60] hidden items-center justify-center p-4">
+        <div id="modal-content"
+            class="bg-white dark:bg-dark-surface rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden"></div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/translations.js"></script>
+    <script src="js/constants.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/router.js"></script>
+    <script src="js/components/modal.js"></script>
+    <script src="js/components/layout.js"></script>
+    <script src="js/components/export.js"></script>
+    <script src="js/services/exportService.js"></script>
+    <script src="js/services/geminiService.js"></script>
+    <script src="js/pages/dashboard.js"></script>
+    <script src="js/pages/teachers.js"></script>
+    <script src="js/pages/students.js"></script>
+    <script src="js/pages/attendance.js"></script>
+    <script src="js/pages/grades.js"></script>
+    <script src="js/pages/schedules.js"></script>
+    <script src="js/pages/levels.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
